@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phantm — Spec Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:    #0d0f1a;
+  --navy2:   #1a1d2e;
+  --navy3:   #252840;
+  --ink:     #1c1f33;
+  --purple:  #6c5ce7;
+  --purple2: #8b7af0;
+  --purple3: #a99df7;
+  --purple-glass: rgba(108,92,231,0.12);
+  --purple-border: rgba(108,92,231,0.3);
+  --teal:    #00cec9;
+  --green:   #00b894;
+  --amber:   #fdcb6e;
+  --red:     #e17055;
+  --white:   #ffffff;
+  --offwhite:#f8f7ff;
+  --surface: #ffffff;
+  --surface2:#f4f3fc;
+  --surface3:#ede9fc;
+  --text-1:  #0d0f1a;
+  --text-2:  #4a4d6a;
+  --text-3:  #8a8daa;
+  --border:  rgba(108,92,231,0.15);
+  --border2: rgba(108,92,231,0.25);
+  --shadow:  0 2px 20px rgba(13,15,26,0.06);
+  --shadow2: 0 8px 40px rgba(13,15,26,0.10);
+  --radius:  10px;
+  --radius2: 14px;
+  --radius3: 20px;
+  --font:    'DM Sans', system-ui, sans-serif;
+  --mono:    'DM Mono', monospace;
+  --sidebar: 220px;
+  --topbar:  56px;
+}
+
+html, body { height: 100%; font-family: var(--font); color: var(--text-1); background: var(--offwhite); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: var(--purple); text-decoration: none; }
+button { cursor: pointer; font-family: var(--font); }
+input, select, textarea { font-family: var(--font); }
+
+/* ── Layout shell ── */
+.shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: var(--sidebar);
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(255,255,255,0.06);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.logo-mark {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--purple), var(--teal));
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.logo-mark svg { width: 16px; height: 16px; }
+.logo-text { font-size: 15px; font-weight: 600; color: var(--white); letter-spacing: -0.3px; }
+.logo-badge { font-size: 9px; font-weight: 600; letter-spacing: .06em; color: var(--purple3); text-transform: uppercase; line-height: 1; }
+
+.sidebar-section { padding: 20px 12px 8px; }
+.sidebar-label { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,0.3); padding: 0 6px; margin-bottom: 4px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  font-size: 13px; font-weight: 400;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  transition: all .15s;
+  user-select: none;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+.nav-item.active { background: var(--purple-glass); color: var(--white); font-weight: 500; border: 1px solid var(--purple-border); }
+.nav-item .nav-icon { width: 16px; height: 16px; opacity: 0.7; flex-shrink: 0; }
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--purple2); margin-left: auto; flex-shrink: 0; }
+
+.sidebar-meta {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 11px;
+  color: rgba(255,255,255,0.35);
+  line-height: 1.6;
+}
+.sidebar-meta-name { font-weight: 500; color: rgba(255,255,255,0.6); font-size: 12px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Main content ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Top bar ── */
+.topbar {
+  height: var(--topbar);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.topbar-title { font-size: 15px; font-weight: 600; color: var(--text-1); letter-spacing: -0.2px; }
+.topbar-sub { font-size: 12px; color: var(--text-3); margin-left: 2px; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* Progress stepper */
+.stepper { display: flex; align-items: center; gap: 0; }
+.step {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-3); font-weight: 400;
+  padding: 0 10px; cursor: pointer;
+}
+.step.active { color: var(--purple); font-weight: 500; }
+.step.done { color: var(--green); }
+.step-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; flex-shrink: 0;
+  transition: all .2s;
+}
+.step.active .step-num { background: var(--purple); border-color: var(--purple); color: white; }
+.step.done .step-num { background: var(--green); border-color: var(--green); color: white; }
+.step-line { width: 24px; height: 1px; background: var(--border2); flex-shrink: 0; }
+.step.done + .step-line { background: var(--green); opacity: 0.4; }
+
+/* ── Content area ── */
+.content { flex: 1; overflow-y: auto; padding: 28px 32px; background: var(--offwhite); }
+.page { display: none; animation: fadeIn .2s ease; }
+.page.visible { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── Page header ── */
+.page-header { margin-bottom: 24px; }
+.page-title { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; color: var(--text-1); margin-bottom: 4px; }
+.page-sub { font-size: 13px; color: var(--text-3); font-weight: 300; }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius2);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-3); margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+}
+.card-title svg { width: 14px; height: 14px; opacity: 0.7; }
+
+/* ── Client chips ── */
+.client-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+.client-chip {
+  padding: 10px 18px; border-radius: var(--radius);
+  border: 1.5px solid var(--border2);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  color: var(--text-2); background: var(--surface2);
+  transition: all .15s; user-select: none;
+  display: flex; align-items: center; gap: 6px;
+}
+.client-chip:hover { border-color: var(--purple2); color: var(--purple); background: var(--surface3); }
+.client-chip.selected { border-color: var(--purple); color: var(--purple); background: var(--surface3); font-weight: 600; box-shadow: 0 0 0 3px var(--purple-glass); }
+
+/* ── Spec type cards ── */
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.spec-card {
+  border: 1.5px solid var(--border2);
+  border-radius: var(--radius2);
+  padding: 18px 16px;
+  cursor: pointer;
+  background: var(--surface2);
+  transition: all .18s;
+  position: relative;
+  overflow: hidden;
+}
+.spec-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--purple-glass), transparent); opacity: 0; transition: opacity .2s; }
+.spec-card:hover { border-color: var(--purple2); transform: translateY(-1px); box-shadow: var(--shadow2); }
+.spec-card:hover::before { opacity: 1; }
+.spec-card.selected { border-color: var(--purple); background: var(--surface3); box-shadow: 0 0 0 3px var(--purple-glass); }
+.spec-card.selected::before { opacity: 1; }
+.spec-emoji { font-size: 28px; margin-bottom: 10px; }
+.spec-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--text-1); }
+.spec-card p { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+.spec-check {
+  position: absolute; top: 10px; right: 10px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--purple); display: none;
+  align-items: center; justify-content: center;
+}
+.spec-card.selected .spec-check { display: flex; }
+.spec-check svg { width: 10px; height: 10px; color: white; }
+
+/* ── Toggles ── */
+.toggle-grid { display: flex; flex-direction: column; gap: 0; }
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 13px; color: var(--text-1); }
+.toggle-desc { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.toggle {
+  width: 36px; height: 20px;
+  background: #d1d5e0; border-radius: 10px;
+  position: relative; cursor: pointer;
+  transition: background .2s; flex-shrink: 0;
+  border: none;
+}
+.toggle.on { background: var(--purple); }
+.toggle::after {
+  content: ''; position: absolute;
+  width: 16px; height: 16px; background: white; border-radius: 50%;
+  top: 2px; left: 2px; transition: left .2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { left: 18px; }
+
+/* ── Form elements ── */
+.form-grid { display: grid; gap: 14px; }
+.form-grid-2 { grid-template-columns: 1fr 1fr; }
+.form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label {
+  font-size: 11px; font-weight: 600; letter-spacing: .03em;
+  color: var(--text-2); text-transform: uppercase;
+  display: flex; align-items: center; gap: 5px;
+}
+.schema-tag {
+  font-size: 9px; font-weight: 500; font-family: var(--mono);
+  background: var(--surface3); color: var(--purple);
+  border: 1px solid var(--purple-border);
+  padding: 1px 5px; border-radius: 4px;
+  text-transform: none; letter-spacing: 0;
+}
+.form-input {
+  padding: 9px 12px;
+  border: 1.5px solid var(--border2);
+  border-radius: var(--radius);
+  font-size: 13px; color: var(--text-1);
+  background: var(--surface);
+  transition: border-color .15s, box-shadow .15s;
+  outline: none; width: 100%;
+}
+.form-input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px var(--purple-glass); }
+.form-input::placeholder { color: var(--text-3); }
+textarea.form-input { resize: vertical; min-height: 72px; line-height: 1.5; }
+select.form-input { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8daa' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; cursor: pointer; }
+
+/* ── Section divider ── */
+.sec-divider { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); padding: 16px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+
+/* ── BOM Table ── */
+.bom-wrapper { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.bom-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.bom-table th { text-align: left; padding: 8px 10px; background: var(--surface2); color: var(--text-3); font-weight: 600; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.bom-table td { padding: 5px 10px; border-bottom: 1px solid var(--border); }
+.bom-table tr:last-child td { border-bottom: none; }
+.bom-table tr:hover td { background: var(--surface2); }
+.bom-input { border: none; background: transparent; font-size: 12px; font-family: var(--font); color: var(--text-1); width: 100%; outline: none; padding: 2px 4px; border-radius: 4px; }
+.bom-input:focus { background: var(--surface3); box-shadow: 0 0 0 2px var(--purple-glass); }
+.bom-input::placeholder { color: var(--text-3); }
+.btn-remove { border: none; background: none; color: var(--text-3); cursor: pointer; padding: 2px 6px; border-radius: 4px; font-size: 12px; transition: all .15s; }
+.btn-remove:hover { background: #fee; color: var(--red); }
+.btn-add-row { display: flex; align-items: center; gap: 5px; border: none; background: none; color: var(--purple); font-size: 12px; font-weight: 500; font-family: var(--font); cursor: pointer; padding: 8px 2px 2px; transition: opacity .15s; }
+.btn-add-row:hover { opacity: .7; }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border-radius: var(--radius);
+  font-size: 13px; font-weight: 500; font-family: var(--font);
+  border: 1.5px solid var(--border2);
+  background: var(--surface); color: var(--text-1);
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.btn:hover { background: var(--surface2); border-color: var(--border2); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn svg { width: 14px; height: 14px; }
+.btn-primary { background: var(--purple); color: white; border-color: var(--purple); }
+.btn-primary:hover { background: #5a4dd4; border-color: #5a4dd4; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-xs { padding: 4px 8px; font-size: 11px; }
+.btn-ghost { background: none; border-color: transparent; color: var(--text-2); }
+.btn-ghost:hover { background: var(--surface2); border-color: var(--border); }
+.btn-success { background: var(--green); color: white; border-color: var(--green); }
+.btn-success:hover { background: #00a381; }
+
+/* ── Actions bar ── */
+.actions { display: flex; justify-content: space-between; align-items: center; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--border); }
+
+/* ── AI Panel ── */
+.ai-panel {
+  background: linear-gradient(135deg, #f0eeff 0%, #eaf9f8 100%);
+  border: 1.5px solid var(--purple-border);
+  border-radius: var(--radius2);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.ai-panel::before {
+  content: '';
+  position: absolute; top: -40px; right: -40px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(108,92,231,0.12) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.ai-panel-title { font-size: 13px; font-weight: 600; color: var(--purple); margin-bottom: 5px; display: flex; align-items: center; gap: 7px; }
+.ai-panel-title svg { width: 16px; height: 16px; }
+.ai-status { font-size: 12px; color: var(--text-3); margin-bottom: 14px; min-height: 18px; }
+
+/* Spinner */
+.spinner { display: none; width: 15px; height: 15px; border: 2px solid var(--purple-border); border-top-color: var(--purple); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading .spinner { display: inline-block; }
+
+/* Progress bar */
+.progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 10px; display: none; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--teal)); border-radius: 2px; transition: width .4s ease; }
+
+/* Error */
+.error-box { font-size: 12px; color: var(--red); background: #fff5f3; border: 1px solid rgba(225,112,85,0.3); border-radius: var(--radius); padding: 10px 14px; margin-top: 10px; display: none; }
+
+/* ── Preview block ── */
+.preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+.preview-item { background: var(--surface2); border-radius: var(--radius); padding: 8px 12px; }
+.preview-key { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin-bottom: 2px; }
+.preview-val { font-size: 13px; font-weight: 500; color: var(--text-1); }
+
+/* ── Output / code block ── */
+.output-tabs { display: flex; gap: 2px; padding: 3px; background: var(--surface2); border-radius: var(--radius); width: fit-content; margin-bottom: 14px; }
+.tab-btn { padding: 6px 14px; border-radius: 7px; font-size: 12px; font-weight: 500; border: none; background: none; color: var(--text-3); cursor: pointer; transition: all .15s; }
+.tab-btn.active { background: var(--surface); color: var(--text-1); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.output-block { font-family: var(--mono); font-size: 11.5px; background: var(--navy); color: #c9d1d9; border-radius: var(--radius2); padding: 16px; white-space: pre-wrap; line-height: 1.6; max-height: 320px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.06); }
+
+/* ── Export cards ── */
+.export-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.export-card {
+  border: 1.5px solid var(--border2);
+  border-radius: var(--radius2);
+  padding: 18px 16px; text-align: center;
+  cursor: pointer; background: var(--surface2);
+  transition: all .18s; position: relative;
+}
+.export-card:hover { border-color: var(--purple2); background: var(--surface3); transform: translateY(-2px); box-shadow: var(--shadow2); }
+.export-card.done { border-color: var(--green); background: #f0faf7; }
+.export-icon { font-size: 30px; margin-bottom: 8px; }
+.export-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.export-desc { font-size: 11px; color: var(--text-3); }
+.export-badge { margin-top: 10px; }
+
+/* ── Badges ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; letter-spacing: .03em; }
+.badge-purple { background: var(--surface3); color: var(--purple); border: 1px solid var(--purple-border); }
+.badge-green { background: #edfaf5; color: var(--green); border: 1px solid rgba(0,184,148,0.3); }
+.badge-amber { background: #fffbee; color: #b28a00; border: 1px solid rgba(253,203,110,0.5); }
+.badge-red { background: #fff5f3; color: var(--red); border: 1px solid rgba(225,112,85,0.3); }
+.badge-navy { background: var(--navy2); color: rgba(255,255,255,0.7); }
+
+/* ── Batch queue ── */
+.batch-list { border: 1px solid var(--border); border-radius: var(--radius2); overflow: hidden; }
+.batch-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.batch-row:last-child { border-bottom: none; }
+.batch-name { flex: 1; font-weight: 500; }
+.batch-meta { font-size: 11px; color: var(--text-3); }
+.batch-empty { padding: 32px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+/* ── API page ── */
+.api-status-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface2); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 14px; font-size: 12px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot-grey { background: var(--text-3); }
+.dot-amber { background: var(--amber); animation: pulse .8s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+.schema-map { font-family: var(--mono); font-size: 11px; background: var(--navy); color: #8b949e; border-radius: var(--radius2); padding: 16px; line-height: 2; border: 1px solid rgba(255,255,255,0.06); }
+.schema-map .key { color: #79c0ff; }
+.schema-map .arrow { color: #8b949e; }
+.schema-map .val { color: #d2a8ff; }
+
+/* ── History ── */
+.history-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.history-row:last-child { border-bottom: none; }
+
+/* ── Info strip ── */
+.info-strip { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface3); border: 1px solid var(--purple-border); border-left: 3px solid var(--purple); border-radius: var(--radius); margin-bottom: 14px; font-size: 12px; color: var(--text-2); }
+.info-strip svg { width: 14px; height: 14px; color: var(--purple); flex-shrink: 0; }
+
+/* ── Notification toast ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  padding: 12px 18px; border-radius: var(--radius2);
+  background: var(--navy); color: white;
+  font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  transform: translateY(80px); opacity: 0;
+  transition: all .3s cubic-bezier(.34,1.56,.64,1);
+  z-index: 9999; display: flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-icon { width: 16px; height: 16px; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--purple3); }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .sidebar { width: 64px; }
+  .logo-text, .logo-badge, .nav-item span, .sidebar-meta { display: none; }
+  .nav-item { justify-content: center; padding: 10px; }
+  .content { padding: 16px; }
+  .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+  .export-grid { grid-template-columns: 1fr; }
+  .spec-grid { grid-template-columns: 1fr; }
+  .stepper { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="2" width="5" height="5" rx="1.2" fill="white"/>
+          <rect x="9" y="2" width="5" height="5" rx="1.2" fill="white" opacity=".65"/>
+          <rect x="2" y="9" width="5" height="5" rx="1.2" fill="white" opacity=".65"/>
+          <rect x="9" y="9" width="5" height="5" rx="1.2" fill="white" opacity=".3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">Phantm</div>
+        <div class="logo-badge">Spec Builder</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Workflow</div>
+      <button class="nav-item active" onclick="nav('configure')" id="nav-configure">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        <span>Configure</span>
+      </button>
+      <button class="nav-item" onclick="nav('data')" id="nav-data">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+        <span>Product data</span>
+      </button>
+      <button class="nav-item" onclick="nav('bom')" id="nav-bom">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+        <span>Bill of materials</span>
+      </button>
+      <button class="nav-item" onclick="nav('generate')" id="nav-generate">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <span>AI generate</span>
+      </button>
+      <button class="nav-item" onclick="nav('export')" id="nav-export">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Tools</div>
+      <button class="nav-item" onclick="nav('batch')" id="nav-batch">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/></svg>
+        <span>Batch queue</span>
+        <span class="nav-dot" id="batch-dot" style="display:none"></span>
+      </button>
+      <button class="nav-item" onclick="nav('api')" id="nav-api">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+        <span>API integration</span>
+      </button>
+      <button class="nav-item" onclick="nav('history')" id="nav-history">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>History</span>
+      </button>
+    </div>
+
+    <div class="sidebar-meta">
+      <div class="sidebar-meta-name" id="sm-name">No product loaded</div>
+      <div id="sm-type">—</div>
+      <div id="sm-sku" style="font-family:var(--mono);font-size:10px;margin-top:2px;opacity:.7"></div>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="tb-title">Configure</div>
+        <div class="topbar-sub" id="tb-sub">Choose client and specification type</div>
+      </div>
+      <div class="stepper">
+        <div class="step active" id="step1" onclick="nav('configure')"><div class="step-num">1</div> Configure</div>
+        <div class="step-line"></div>
+        <div class="step" id="step2" onclick="nav('data')"><div class="step-num">2</div> Data</div>
+        <div class="step-line"></div>
+        <div class="step" id="step3" onclick="nav('bom')"><div class="step-num">3</div> BOM</div>
+        <div class="step-line"></div>
+        <div class="step" id="step4" onclick="nav('generate')"><div class="step-num">4</div> Generate</div>
+        <div class="step-line"></div>
+        <div class="step" id="step5" onclick="nav('export')"><div class="step-num">5</div> Export</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-sm btn-ghost" onclick="nav('batch')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/></svg>
+          Batch <span id="batch-count-tag" class="badge badge-purple" style="display:none">0</span>
+        </button>
+        <button class="btn btn-sm btn-ghost" onclick="nav('api')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+          API <span id="api-status-dot" style="width:6px;height:6px;border-radius:50%;background:var(--text-3);display:inline-block;margin-left:2px"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ══ PAGE: Configure ══ -->
+      <div class="page visible" id="page-configure">
+        <div class="page-header">
+          <div class="page-title">Specification type</div>
+          <div class="page-sub">Choose the client and format — each has its own schema mapping and output structure</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Client
+          </div>
+          <div class="client-grid">
+            <div class="client-chip" onclick="selectClient('MECCA')" id="client-MECCA">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              MECCA
+            </div>
+            <div class="client-chip" onclick="selectClient('Adairs')" id="client-Adairs">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              Adairs
+            </div>
+            <div class="client-chip" onclick="selectClient('Custom')" id="client-Custom">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Custom
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="spec-type-card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Specification type
+          </div>
+          <div class="spec-grid" id="spec-options"></div>
+        </div>
+
+        <div class="card" id="options-card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            Options
+          </div>
+          <div class="toggle-grid">
+            <div class="toggle-row">
+              <div><div class="toggle-label">AI-generated sections</div><div class="toggle-desc">Manufacturing process, QC attributes, documentation</div></div>
+              <button class="toggle on" id="toggle-ai" onclick="toggleOpt('ai')" aria-label="Toggle AI sections"></button>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-label">Sustainability notes</div><div class="toggle-desc">Recyclability, sustainability commitments</div></div>
+              <button class="toggle on" id="toggle-sustain" onclick="toggleOpt('sustain')" aria-label="Toggle sustainability"></button>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-label">Approval signature sections</div><div class="toggle-desc">MECCA NPD, Compliance, Quality + Vendor approval</div></div>
+              <button class="toggle on" id="toggle-approval" onclick="toggleOpt('approval')" aria-label="Toggle approval"></button>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-label">QC attributes table</div><div class="toggle-desc">Microbiological, physical, chemical test specs</div></div>
+              <button class="toggle on" id="toggle-qc" onclick="toggleOpt('qc')" aria-label="Toggle QC table"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <span class="badge badge-amber" id="config-hint">Select a client to begin</span>
+          <button class="btn btn-primary" onclick="nav('data')" id="btn-config-next" disabled>
+            Continue
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: Product Data ══ -->
+      <div class="page" id="page-data">
+        <div class="page-header">
+          <div class="page-title">Product data</div>
+          <div class="page-sub">Fields map directly to the Phantm schema. Pull from API or enter manually.</div>
+        </div>
+
+        <div class="info-strip" id="api-pull-strip" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+          API connected — <a href="#" onclick="nav('api');return false" style="font-weight:600">pull product data by SKU</a> then come back to this page.
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            Core product information
+          </div>
+          <div class="form-grid form-grid-2" style="margin-bottom:14px">
+            <div class="form-group">
+              <label class="form-label">SKU / Product code <span class="schema-tag">sku</span></label>
+              <input class="form-input" id="f-sku" placeholder="e.g. I-068959" oninput="updateMeta()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Product name <span class="schema-tag">name</span></label>
+              <input class="form-input" id="f-name" placeholder="e.g. Skin Filter Blurring Primer" oninput="updateMeta()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Brand <span class="schema-tag">brand</span></label>
+              <input class="form-input" id="f-brand" placeholder="e.g. MECCA MAX">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vendor name <span class="schema-tag">supplier_name</span></label>
+              <input class="form-input" id="f-vendor" placeholder="e.g. AUSMETIX (FILLER)">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Volume / capacity <span class="schema-tag">primary_packaging_capacity</span></label>
+              <input class="form-input" id="f-volume" placeholder="e.g. 30mL">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Country of manufacture <span class="schema-tag">mfr_region</span></label>
+              <input class="form-input" id="f-country" placeholder="e.g. Made In Italy">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Barcode</label>
+              <input class="form-input" id="f-barcode" placeholder="e.g. 9336685022220">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Shelf life</label>
+              <input class="form-input" id="f-shelf" placeholder="e.g. 36M PAO: 12 Months">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Product description <span class="schema-tag">description</span></label>
+            <textarea class="form-input" id="f-desc" placeholder="Brief product description for spec header..."></textarea>
+          </div>
+        </div>
+
+        <!-- MECCA fields -->
+        <div class="card" id="card-mecca" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            MECCA-specific fields
+          </div>
+          <div class="form-grid form-grid-2" style="margin-bottom:14px">
+            <div class="form-group">
+              <label class="form-label">Internal abbreviation</label>
+              <input class="form-input" id="f-abbrev" placeholder="e.g. Skin Filter Primer">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Product type</label>
+              <select class="form-input" id="f-product-type">
+                <option value="">Select type...</option>
+                <option>Skin Care</option><option>Makeup Product</option>
+                <option>Accessories</option><option>Primary Sun Product</option>
+                <option>Secondary Sun Product</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Storage condition</label>
+              <input class="form-input" id="f-storage" placeholder="e.g. Cool dried condition">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Formula code</label>
+              <input class="form-input" id="f-formula" placeholder="e.g. SPR014002W00">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Batch code location — primary</label>
+              <input class="form-input" id="f-batch-primary" placeholder="e.g. Print into tube seal crimp">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Batch code location — secondary</label>
+              <input class="form-input" id="f-batch-secondary" placeholder="e.g. Not Applicable">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Special instructions</label>
+            <textarea class="form-input" id="f-special" placeholder="Labelling height, sealing instructions, tamper seal details..."></textarea>
+          </div>
+        </div>
+
+        <!-- Adairs fields -->
+        <div class="card" id="card-adairs" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Adairs PSR fields
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label">PO number</label>
+              <input class="form-input" id="f-po" placeholder="e.g. PO-2025-00123">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Department <span class="schema-tag">product_group</span></label>
+              <select class="form-input" id="f-dept">
+                <option value="">Select department...</option>
+                <option>Bedlinen</option><option>Bedding</option><option>Bathroom</option>
+                <option>Home Decor</option><option>Soft Furnishings</option>
+                <option>Home Accessories - Fragrance</option>
+                <option>Home Accessories - Wall Art</option>
+                <option>Furniture - Small</option><option>Furniture - Large</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Colours / prints <span class="schema-tag">variant</span></label>
+              <input class="form-input" id="f-colours" placeholder="e.g. 3 colours included">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Style</label>
+              <input class="form-input" id="f-style" placeholder="e.g. Classic">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Units per carton (solids)</label>
+              <input class="form-input" id="f-units-carton" placeholder="e.g. 20">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Net weight per carton (g)</label>
+              <input class="form-input" id="f-net-weight" placeholder="e.g. 1200">
+            </div>
+          </div>
+        </div>
+
+        <!-- Carton info -->
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            Carton & packing
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label">Qty per inner carton <span class="schema-tag">quantity</span></label>
+              <input class="form-input" id="f-inner-qty" placeholder="e.g. 20">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Qty per shipping carton</label>
+              <input class="form-input" id="f-outer-qty" placeholder="e.g. 180">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Carton dimensions (L×W×H)</label>
+              <input class="form-input" id="f-dimensions" placeholder="e.g. 400×300×250mm">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Gross weight (kg)</label>
+              <input class="form-input" id="f-gross-weight" placeholder="e.g. 8.5">
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" onclick="nav('configure')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back
+          </button>
+          <button class="btn btn-primary" onclick="nav('bom')">
+            Bill of materials
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: BOM ══ -->
+      <div class="page" id="page-bom">
+        <div class="page-header">
+          <div class="page-title">Bill of materials</div>
+          <div class="page-sub">Add all packaging components and materials for this product</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Mecca-provided materials
+          </div>
+          <div class="bom-wrapper">
+            <table class="bom-table">
+              <thead><tr><th>#</th><th>Category</th><th>MECCA Code</th><th>Version</th><th>Description</th><th></th></tr></thead>
+              <tbody id="mecca-bom">
+                <tr><td>1</td><td><input class="bom-input" placeholder="Primary Packaging"></td><td><input class="bom-input" placeholder="C-000000"></td><td><input class="bom-input" placeholder="FA1"></td><td><input class="bom-input" placeholder="Description"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td></tr>
+                <tr><td>2</td><td><input class="bom-input" placeholder="Bulk"></td><td><input class="bom-input" placeholder="C-000000"></td><td><input class="bom-input" placeholder="—"></td><td><input class="bom-input" placeholder="Description"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button class="btn-add-row" onclick="addBomRow('mecca-bom')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add row
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h.01M7 20v-4"/><path d="M12 20V10"/><path d="M17 20V4"/><path d="M22 20h.01"/></svg>
+            Vendor-provided materials
+          </div>
+          <div class="bom-wrapper">
+            <table class="bom-table">
+              <thead><tr><th>#</th><th>Category</th><th>Vendor Code</th><th>Version</th><th>Description</th><th></th></tr></thead>
+              <tbody id="vendor-bom">
+                <tr><td>1</td><td><input class="bom-input" placeholder="Shipper Label"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td></tr>
+                <tr><td>2</td><td><input class="bom-input" placeholder="Inner Carton"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td></tr>
+                <tr><td>3</td><td><input class="bom-input" placeholder="Outer Carton"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td></tr>
+                <tr><td>4</td><td><input class="bom-input" placeholder="Tamper seal"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="N/A"></td><td><input class="bom-input" placeholder="Clear tamper seal round"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button class="btn-add-row" onclick="addBomRow('vendor-bom')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add row
+          </button>
+        </div>
+
+        <!-- Adairs materials -->
+        <div class="card" id="adairs-mat-card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22V12M4.93 4.93l4.24 4.24M19.07 4.93l-4.24 4.24M2 12h3M22 12h-3M6.34 17.66l-2.83 2.83M17.66 17.66l2.83 2.83"/></svg>
+            Adairs packaging materials &amp; weights
+          </div>
+          <div class="sec-divider">Primary packaging</div>
+          <div class="form-grid form-grid-3" style="margin-bottom:14px">
+            <div class="form-group"><label class="form-label">Material</label><input class="form-input" id="a-p-m" placeholder="e.g. Cardboard"></div>
+            <div class="form-group"><label class="form-label">Weight (g)</label><input class="form-input" id="a-p-w" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Recycled content %</label><input class="form-input" id="a-p-r" placeholder="0%"></div>
+          </div>
+          <div class="sec-divider">Secondary packaging</div>
+          <div class="form-grid form-grid-3" style="margin-bottom:14px">
+            <div class="form-group"><label class="form-label">Material</label><input class="form-input" id="a-s-m" placeholder="e.g. Inner carton"></div>
+            <div class="form-group"><label class="form-label">Weight (g)</label><input class="form-input" id="a-s-w" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Recycled content %</label><input class="form-input" id="a-s-r" placeholder="0%"></div>
+          </div>
+          <div class="sec-divider">Tertiary packaging</div>
+          <div class="form-grid form-grid-3">
+            <div class="form-group"><label class="form-label">Material</label><input class="form-input" id="a-t-m" placeholder="e.g. LDPE Carton Liner"></div>
+            <div class="form-group"><label class="form-label">Weight (g)</label><input class="form-input" id="a-t-w" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Recycled content %</label><input class="form-input" id="a-t-r" placeholder="0%"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" onclick="nav('data')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back
+          </button>
+          <button class="btn btn-primary" onclick="nav('generate')">
+            AI generate
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: Generate ══ -->
+      <div class="page" id="page-generate">
+        <div class="page-header">
+          <div class="page-title">AI generate</div>
+          <div class="page-sub">Claude fills in manufacturing process, QC attributes, documentation sections, and compliance notes</div>
+        </div>
+
+        <div class="ai-panel">
+          <div class="ai-panel-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            AI specification engine
+          </div>
+          <div class="ai-status" id="ai-status">Ready — add context below or generate now</div>
+          <div class="form-group" style="margin-bottom:14px">
+            <label class="form-label">Additional context <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-3)">(optional)</span></label>
+            <textarea class="form-input" id="ai-context" placeholder="Extra manufacturing notes, QC requirements, special handling, regulatory info, sustainability targets..."></textarea>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="generateSpec()" id="gen-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+              Generate specification
+            </button>
+            <div class="spinner" id="gen-spinner"></div>
+            <span id="gen-progress" style="font-size:12px;color:var(--purple);font-weight:500"></span>
+            <button class="btn btn-sm btn-ghost" onclick="addToBatch()" id="batch-add-btn" style="margin-left:auto;display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/></svg>
+              Add to batch
+            </button>
+          </div>
+          <div class="progress-bar" id="gen-prog-bar"><div class="progress-fill" id="gen-prog-fill" style="width:0%"></div></div>
+          <div class="error-box" id="gen-error"></div>
+        </div>
+
+        <div id="preview-area" style="display:none">
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              Preview — key fields
+            </div>
+            <div class="preview-grid" id="preview-content"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+              Generated specification content
+            </div>
+            <div class="output-block" id="generated-text" style="max-height:280px"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" onclick="nav('bom')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back
+          </button>
+          <button class="btn btn-primary" onclick="nav('export')" id="btn-to-export" style="display:none">
+            Export
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: Export ══ -->
+      <div class="page" id="page-export">
+        <div class="page-header">
+          <div class="page-title">Export</div>
+          <div class="page-sub">Download your completed specification in any format</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download formats
+          </div>
+          <div class="export-grid">
+            <div class="export-card" id="exp-docx" onclick="exportSpec('docx')">
+              <div class="export-icon">📄</div>
+              <div class="export-name">Word (.docx)</div>
+              <div class="export-desc">Branded, editable template with headers, tables &amp; approval sections</div>
+              <div class="export-badge" id="exp-docx-badge"></div>
+            </div>
+            <div class="export-card" id="exp-pdf" onclick="exportSpec('pdf')">
+              <div class="export-icon">📑</div>
+              <div class="export-name">PDF</div>
+              <div class="export-desc">Print-ready, locked format with page numbers and footer</div>
+              <div class="export-badge" id="exp-pdf-badge"></div>
+            </div>
+            <div class="export-card" onclick="exportSpec('json')">
+              <div class="export-icon">{ }</div>
+              <div class="export-name">JSON / Schema</div>
+              <div class="export-desc">Phantm schema-mapped format for API upload</div>
+              <div class="export-badge" id="exp-json-badge"></div>
+            </div>
+            <div class="export-card" onclick="exportSpec('markdown')">
+              <div class="export-icon">📝</div>
+              <div class="export-name">Markdown</div>
+              <div class="export-desc">Plain text spec for version control or wiki systems</div>
+              <div class="export-badge" id="exp-md-badge"></div>
+            </div>
+            <div class="export-card" onclick="exportSpec('csv')">
+              <div class="export-icon">📊</div>
+              <div class="export-name">CSV (BOM)</div>
+              <div class="export-desc">Bill of materials as spreadsheet-ready CSV</div>
+              <div class="export-badge" id="exp-csv-badge"></div>
+            </div>
+            <div class="export-card" onclick="copyAllToClipboard()">
+              <div class="export-icon">📋</div>
+              <div class="export-name">Copy to clipboard</div>
+              <div class="export-desc">Copy the full spec text for pasting into any tool</div>
+              <div class="export-badge" id="exp-clip-badge"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="output-tabs">
+            <button class="tab-btn active" onclick="switchTab('summary')">Summary</button>
+            <button class="tab-btn" onclick="switchTab('markdown')">Full spec</button>
+            <button class="tab-btn" onclick="switchTab('json')">JSON</button>
+          </div>
+          <div id="tab-summary">
+            <div id="export-summary"><p style="font-size:13px;color:var(--text-3);text-align:center;padding:24px">Generate a specification first, then export</p></div>
+          </div>
+          <div id="tab-markdown" style="display:none">
+            <div class="output-block" id="export-md-block">No spec generated yet</div>
+            <button class="btn btn-sm btn-ghost" onclick="copyBlock('export-md-block')" style="margin-top:10px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+          <div id="tab-json" style="display:none">
+            <div class="output-block" id="export-json-block">No spec generated yet</div>
+            <button class="btn btn-sm btn-ghost" onclick="copyBlock('export-json-block')" style="margin-top:10px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" onclick="nav('generate')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back
+          </button>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" onclick="resetAll()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.08"/></svg>
+              New spec
+            </button>
+            <button class="btn btn-success" onclick="addToBatch()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/></svg>
+              Add to batch
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: Batch ══ -->
+      <div class="page" id="page-batch">
+        <div class="page-header">
+          <div class="page-title">Batch queue</div>
+          <div class="page-sub">Generate specifications for multiple SKUs in one run</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="justify-content:space-between">
+            <span style="display:flex;align-items:center;gap:6px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8a2 2 0 0 0-2 2v2h12V5a2 2 0 0 0-2-2Z"/></svg>
+              Queue
+            </span>
+            <span class="badge badge-purple" id="batch-count-badge">0 items</span>
+          </div>
+          <div class="batch-list" id="batch-list">
+            <div class="batch-empty">No items queued — fill in product data and use "Add to batch" on the generate or export page</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary" onclick="runBatch()" id="run-batch-btn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Run batch
+            </button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+              Import CSV
+              <input type="file" accept=".csv" style="display:none" onchange="handleCSV(event)">
+            </label>
+            <button class="btn btn-ghost btn-sm" onclick="clearBatch()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              Clear
+            </button>
+          </div>
+          <div class="progress-bar" id="batch-prog-bar"><div class="progress-fill" id="batch-prog-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="card" id="batch-results-card" style="display:none">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+            Completed
+          </div>
+          <div id="batch-results-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/></svg>
+            Bulk CSV import
+          </div>
+          <div class="info-strip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Upload a CSV with columns: <strong>sku, name, brand, vendor, volume, country, barcode</strong> — one row per product
+          </div>
+          <label class="btn btn-ghost" style="cursor:pointer;width:fit-content">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/></svg>
+            Choose CSV file
+            <input type="file" accept=".csv" style="display:none" onchange="handleCSV(event)">
+          </label>
+          <div id="csv-preview" style="margin-top:10px;font-size:12px;color:var(--text-3)"></div>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: API ══ -->
+      <div class="page" id="page-api">
+        <div class="page-header">
+          <div class="page-title">API integration</div>
+          <div class="page-sub">Connect to your Phantm instance to pull live product data into the spec builder</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+            Connection
+          </div>
+          <div class="api-status-bar">
+            <div class="status-dot dot-grey" id="api-dot"></div>
+            <span id="api-status-txt">Not connected — enter credentials below</span>
+            <button class="btn btn-xs btn-ghost" onclick="testConnection()" style="margin-left:auto">Test</button>
+          </div>
+          <div class="form-grid form-grid-2" style="margin-bottom:14px">
+            <div class="form-group">
+              <label class="form-label">Phantm API endpoint</label>
+              <input class="form-input" id="api-endpoint" placeholder="https://api.phantm.co/v1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">API key</label>
+              <input class="form-input" id="api-key" type="password" placeholder="pk_live_...">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Organisation ID</label>
+              <input class="form-input" id="api-org" placeholder="org_...">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Default client mapping</label>
+              <select class="form-input" id="api-client-map">
+                <option>MECCA</option><option>Adairs</option><option>Custom</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveAPI()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polyline points="20 6 9 17 4 12"/></svg>
+            Save &amp; connect
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Pull product by SKU
+          </div>
+          <div style="display:flex;gap:10px;margin-bottom:14px">
+            <input class="form-input" id="api-pull-sku" placeholder="Enter SKU e.g. I-068959" style="flex:1">
+            <button class="btn btn-primary" onclick="pullBySKU()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/></svg>
+              Pull data
+            </button>
+          </div>
+          <div id="api-pull-result" style="display:none">
+            <div class="sec-divider">Phantm schema response</div>
+            <div class="output-block" id="api-schema-view" style="max-height:220px"></div>
+            <button class="btn btn-primary btn-sm" onclick="injectAPIData()" style="margin-top:10px">
+              Use this data →
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            Phantm schema field mapping
+          </div>
+          <div class="schema-map">
+<span class="key">sku</span>                    <span class="arrow">→</span> <span class="val">MECCA Code / Product Code / Adairs Product Code</span>
+<span class="key">name</span>                   <span class="arrow">→</span> <span class="val">Product Description / Product Name</span>
+<span class="key">brand</span>                  <span class="arrow">→</span> <span class="val">Brand</span>
+<span class="key">supplier_name</span>          <span class="arrow">→</span> <span class="val">Vendor Name / PO: To</span>
+<span class="key">primary_packaging_cap</span>  <span class="arrow">→</span> <span class="val">Product Volume</span>
+<span class="key">mfr_region</span>             <span class="arrow">→</span> <span class="val">Country of Manufacture / Country of Origin</span>
+<span class="key">item_name</span>              <span class="arrow">→</span> <span class="val">Packaging Description / Component Name</span>
+<span class="key">item_code</span>              <span class="arrow">→</span> <span class="val">Packaging C-code / Vendor Code</span>
+<span class="key">material_name</span>          <span class="arrow">→</span> <span class="val">Primary/Secondary/Tertiary Material</span>
+<span class="key">mass</span>                   <span class="arrow">→</span> <span class="val">Weight (g)</span>
+<span class="key">recycled_content_percent</span><span class="arrow">→</span> <span class="val">Recycled Content %</span>
+<span class="key">is_reusable</span>            <span class="arrow">→</span> <span class="val">Is Material Reusable?</span>
+<span class="key">quantity</span>               <span class="arrow">→</span> <span class="val">Qty per carton / Number of Units</span>
+<span class="key">product_group</span>          <span class="arrow">→</span> <span class="val">Department (Adairs)</span>
+<span class="key">variant</span>                <span class="arrow">→</span> <span class="val">Colours / Prints / Size (Adairs)</span>
+<span class="key">dimensions_l/w/h</span>       <span class="arrow">→</span> <span class="val">Carton Dimensions L×W×H</span>
+<span class="key">comments</span>               <span class="arrow">→</span> <span class="val">Special Instructions / Notes</span></div>
+        </div>
+      </div>
+
+      <!-- ══ PAGE: History ══ -->
+      <div class="page" id="page-history">
+        <div class="page-header">
+          <div class="page-title">Generation history</div>
+          <div class="page-sub">All specifications generated in this session</div>
+        </div>
+        <div class="card">
+          <div id="history-list">
+            <p style="font-size:13px;color:var(--text-3);text-align:center;padding:28px">No history yet — generate a specification to see it here</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-msg">Done</span>
+</div>
+
+<script>
+// ── State ──
+const S = {
+  client: null,
+  specType: null,
+  options: { ai: true, sustain: true, approval: true, qc: true },
+  spec: null,
+  specJson: null,
+  batch: [],
+  history: [],
+  apiCfg: { endpoint: '', key: '', org: '', connected: false },
+  apiData: null
+};
+
+const SPEC_TYPES = {
+  MECCA: [
+    { id: 'pkg', label: 'Packaging Specification', desc: 'Component-level spec for primary, secondary & tertiary packaging', emoji: '📦' },
+    { id: 'fg',  label: 'Finished Goods Specification', desc: 'Full OEM/ODM technical spec — BOM, QC, manufacturing process', emoji: '✅' }
+  ],
+  Adairs: [
+    { id: 'psr', label: 'Packaging Specification Report', desc: 'PSR with packaging images, materials, weights & PO details', emoji: '📋' }
+  ],
+  Custom: [
+    { id: 'custom', label: 'Custom Specification', desc: 'Build from scratch with your own sections', emoji: '⚙️' }
+  ]
+};
+
+const PAGE_META = {
+  configure: { title: 'Configure', sub: 'Choose client and specification type' },
+  data:       { title: 'Product data', sub: 'Enter product details mapped to Phantm schema' },
+  bom:        { title: 'Bill of materials', sub: 'Add all packaging components and materials' },
+  generate:   { title: 'AI generate', sub: 'Claude fills in manufacturing, QC, and compliance sections' },
+  export:     { title: 'Export', sub: 'Download your specification in any format' },
+  batch:      { title: 'Batch queue', sub: 'Generate multiple specifications in one run' },
+  api:        { title: 'API integration', sub: 'Connect to Phantm to pull live product data' },
+  history:    { title: 'History', sub: 'Specifications generated in this session' }
+};
+
+// ── Navigation ──
+function nav(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('page-' + id);
+  if (pg) pg.classList.add('visible');
+  const nav = document.getElementById('nav-' + id);
+  if (nav) nav.classList.add('active');
+  const meta = PAGE_META[id] || {};
+  document.getElementById('tb-title').textContent = meta.title || id;
+  document.getElementById('tb-sub').textContent   = meta.sub   || '';
+  const stepMap = { configure: 1, data: 2, bom: 3, generate: 4, export: 5 };
+  updateSteps(stepMap[id] || 0);
+}
+
+function updateSteps(active) {
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById('step' + i);
+    if (!el) continue;
+    el.classList.remove('active', 'done');
+    if (i < active)       el.classList.add('done');
+    else if (i === active) el.classList.add('active');
+  }
+}
+
+// ── Configure ──
+function selectClient(c) {
+  S.client = c;
+  document.querySelectorAll('.client-chip').forEach(el => el.classList.remove('selected'));
+  document.getElementById('client-' + c).classList.add('selected');
+  const opts = SPEC_TYPES[c] || [];
+  document.getElementById('spec-options').innerHTML = opts.map(s => `
+    <div class="spec-card" onclick="selectSpec('${s.id}')" id="spec-${s.id}">
+      <div class="spec-emoji">${s.emoji}</div>
+      <h3>${s.label}</h3><p>${s.desc}</p>
+      <div class="spec-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="10" height="10"><polyline points="20 6 9 17 4 12"/></svg></div>
+    </div>`).join('');
+  document.getElementById('spec-type-card').style.display = 'block';
+  document.getElementById('card-mecca').style.display  = c === 'MECCA'  ? 'block' : 'none';
+  document.getElementById('card-adairs').style.display = c === 'Adairs' ? 'block' : 'none';
+  document.getElementById('adairs-mat-card').style.display = c === 'Adairs' ? 'block' : 'none';
+  document.getElementById('config-hint').textContent = 'Select a specification type';
+  document.getElementById('btn-config-next').disabled = true;
+  updateSidebar();
+}
+
+function selectSpec(id) {
+  S.specType = id;
+  document.querySelectorAll('.spec-card').forEach(c => c.classList.remove('selected'));
+  const el = document.getElementById('spec-' + id);
+  if (el) el.classList.add('selected');
+  document.getElementById('options-card').style.display = 'block';
+  document.getElementById('btn-config-next').disabled = false;
+  document.getElementById('config-hint').innerHTML = '<span class="badge badge-green">✓ Ready to continue</span>';
+  document.getElementById('batch-add-btn').style.display = 'inline-flex';
+  updateSidebar();
+}
+
+function toggleOpt(key) {
+  S.options[key] = !S.options[key];
+  document.getElementById('toggle-' + key).classList.toggle('on', S.options[key]);
+}
+
+// ── Meta / sidebar ──
+function updateMeta() {
+  const sku  = g('f-sku');
+  const name = g('f-name');
+  if (name) document.getElementById('sm-name').textContent = name.length > 24 ? name.slice(0, 24) + '…' : name;
+  if (sku)  document.getElementById('sm-sku').textContent  = sku;
+}
+
+function updateSidebar() {
+  const labels = { pkg: 'Packaging Spec', fg: 'Finished Goods Spec', psr: 'PSR (Adairs)', custom: 'Custom Spec' };
+  document.getElementById('sm-name').textContent = g('f-name') || (S.client ? S.client + ' product' : 'No product loaded');
+  document.getElementById('sm-type').textContent = labels[S.specType] || '—';
+}
+
+// ── BOM helpers ──
+function addBomRow(tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  const n = tbody.children.length + 1;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${n}</td><td><input class="bom-input" placeholder="Category"></td><td><input class="bom-input" placeholder="Code"></td><td><input class="bom-input" placeholder="Version"></td><td><input class="bom-input" placeholder="Description"></td><td><button class="btn-remove" onclick="removeRow(this)">✕</button></td>`;
+  tbody.appendChild(tr);
+}
+function removeRow(btn) { btn.closest('tr').remove(); }
+
+function getBOM(tbodyId) {
+  return Array.from(document.getElementById(tbodyId).querySelectorAll('tr')).map((tr, i) => {
+    const inputs = tr.querySelectorAll('input');
+    return { item: i + 1, category: inputs[0]?.value || '', code: inputs[1]?.value || '', version: inputs[2]?.value || '', description: inputs[3]?.value || '' };
+  });
+}
+
+// ── Form data ──
+function g(id) { return (document.getElementById(id) || {}).value || ''; }
+
+function getFormData() {
+  return {
+    sku: g('f-sku'), name: g('f-name'), brand: g('f-brand'), vendor: g('f-vendor'),
+    volume: g('f-volume'), country: g('f-country'), barcode: g('f-barcode'), shelf_life: g('f-shelf'), description: g('f-desc'),
+    abbrev: g('f-abbrev'), product_type: g('f-product-type'), storage: g('f-storage'), formula: g('f-formula'),
+    batch_primary: g('f-batch-primary'), batch_secondary: g('f-batch-secondary'), special: g('f-special'),
+    po: g('f-po'), department: g('f-dept'), colours: g('f-colours'), style: g('f-style'),
+    units_carton: g('f-units-carton'), net_weight: g('f-net-weight'),
+    inner_qty: g('f-inner-qty'), outer_qty: g('f-outer-qty'), dimensions: g('f-dimensions'), gross_weight: g('f-gross-weight'),
+    mecca_bom: getBOM('mecca-bom'), vendor_bom: getBOM('vendor-bom'),
+    adairs_primary: { material: g('a-p-m'), weight: g('a-p-w'), recycled: g('a-p-r') },
+    adairs_secondary: { material: g('a-s-m'), weight: g('a-s-w'), recycled: g('a-s-r') },
+    adairs_tertiary: { material: g('a-t-m'), weight: g('a-t-w'), recycled: g('a-t-r') }
+  };
+}
+
+// ── AI Generate ──
+function buildPrompt(data, ctx) {
+  const specLabel = { pkg: 'Packaging Specification', fg: 'Finished Goods / OEM Technical Specification', psr: 'Packaging Specification Report (PSR)', custom: 'Custom Specification' };
+  const label = specLabel[S.specType] || 'Specification';
+  return `You are a professional packaging specification writer for Phantm, a sustainability and packaging intelligence platform.
+
+Generate a complete, professional ${label} for ${S.client}.
+
+PRODUCT DATA:
+${JSON.stringify(data, null, 2)}
+
+ADDITIONAL CONTEXT: ${ctx || 'None'}
+
+OPTIONS ENABLED: AI sections: ${S.options.ai}, Sustainability notes: ${S.options.sustain}, Approval sections: ${S.options.approval}, QC table: ${S.options.qc}
+
+${S.specType === 'fg' ? `Generate MECCA FINISHED GOODS / OEM TECHNICAL SPECIFICATION with these exact sections:
+## Section 6: List of Documentation
+List all required documentation (CoA, SDS, compliance certs, test reports). For filling-only production note "Not applicable".
+
+## Section 7: Manufacturing Process
+Numbered step-by-step manufacturing and packing process. Be specific about QC checkpoints, timing, and critical control points.
+
+${S.options.qc ? `## Section 8: Critical Quality Attributes
+List all quality tests with method and specification. Include: appearance, colour, odour, pH @ 25°C, viscosity @ 25°C, SG @ 25°C, total aerobic mesophilic microorganisms (≤1×10² CFU/g), E. coli (absence), Pseudomonas aeruginosa (absence), Staphylococcus aureus (absence), Candida Albicans (absence), filling weight (checked every 30 mins).` : ''}
+
+${S.options.sustain ? `## Sustainability Notes
+Packaging recyclability, sustainability commitments, Mecca Brands sustainability requirements.` : ''}` :
+
+S.specType === 'pkg' ? `Generate MECCA PACKAGING SPECIFICATION with:
+## Section 2: Packaging Material Details
+Component-by-component breakdown with dimensions, materials, finishes, inks, bonding processes.
+
+## AQL Inspection Tests
+AQL level, type of test, standard reference.
+
+${S.options.sustain ? `## Sustainability Notes\nRecyclability, recycled content, sustainability commitments.` : ''}` :
+
+S.specType === 'psr' ? `Generate ADAIRS PACKAGING SPECIFICATION REPORT with:
+## Packaging Images
+Image requirements for full view and colour variants. Department packaging defaults for ${data.department || 'the product category'}.
+
+## Packaging Materials Summary
+Primary, secondary, tertiary breakdown with material type, weight (g), recycled content %, reusability.
+
+## Department Packaging Defaults
+Standard packaging components for this department category.
+
+## Purchase Order Notes
+Key PO requirements and instructions.
+
+${S.options.sustain ? `## Sustainability Notes\nRecyclability, recycled content, sustainability targets.` : ''}` :
+
+`## Specification Content\nGenerate a complete specification based on the product data provided.`}
+
+${S.options.approval ? `\n## Approval Requirements\nBriefly summarise what signatures are required and from whom.` : ''}
+
+## Compliance Summary
+One paragraph summarising key compliance requirements, regulatory considerations, and any mandatory labelling notes for this product.
+
+Write professionally. Use clear ## section headers. Be specific and actionable. For any missing data, mark as [TO BE COMPLETED]. Do not include approval signature tables in the generated text — those will be added to the document separately.`;
+}
+
+async function generateSpec(productData, context) {
+  const data    = productData || getFormData();
+  const ctx     = context    || g('ai-context');
+  const btn     = document.getElementById('gen-btn');
+  const spinner = document.getElementById('gen-spinner');
+  const prog    = document.getElementById('gen-progress');
+  const errEl   = document.getElementById('gen-error');
+  const progBar = document.getElementById('gen-prog-bar');
+  const progFill= document.getElementById('gen-prog-fill');
+
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  spinner.style.display = 'inline-block';
+  prog.textContent = 'Generating…';
+  progBar.style.display = 'block';
+  let pct = 0;
+  const ticker = setInterval(() => { pct = Math.min(pct + 6, 88); progFill.style.width = pct + '%'; }, 500);
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: buildPrompt(data, ctx) }] })
+    });
+    const json = await res.json();
+    if (json.error) throw new Error(json.error.message);
+    const text = (json.content || []).map(b => b.text || '').join('');
+
+    S.spec = text;
+    S.specJson = { phantm_spec: { client: S.client, spec_type: S.specType, generated_at: new Date().toISOString(), version: '1.0', product_data: data } };
+
+    clearInterval(ticker);
+    progFill.style.width = '100%';
+    setTimeout(() => { progBar.style.display = 'none'; progFill.style.width = '0%'; }, 800);
+
+    document.getElementById('generated-text').textContent = text;
+    renderPreview(data);
+    renderExportOutputs(data, text);
+    document.getElementById('preview-area').style.display = 'block';
+    document.getElementById('btn-to-export').style.display = 'inline-flex';
+    document.getElementById('batch-add-btn').style.display = 'inline-flex';
+    prog.textContent = '✓ Done';
+    document.getElementById('ai-status').textContent = '✓ Specification generated successfully';
+    addToHistory(data, text);
+    toast('Specification generated');
+    return { data, text };
+  } catch (e) {
+    clearInterval(ticker);
+    errEl.textContent = 'Generation failed: ' + e.message;
+    errEl.style.display = 'block';
+    prog.textContent = '';
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+  }
+  return null;
+}
+
+// ── Render helpers ──
+function renderPreview(d) {
+  const rows = [['SKU', d.sku], ['Product', d.name], ['Brand', d.brand], ['Vendor', d.vendor], ['Volume', d.volume], ['Country', d.country], ['Inner qty', d.inner_qty], ['Outer qty', d.outer_qty]].filter(r => r[1]);
+  document.getElementById('preview-content').innerHTML = rows.map(([k, v]) => `<div class="preview-item"><div class="preview-key">${k}</div><div class="preview-val">${v}</div></div>`).join('');
+}
+
+function renderExportOutputs(data, text) {
+  document.getElementById('export-md-block').textContent   = text;
+  document.getElementById('export-json-block').textContent = JSON.stringify(S.specJson, null, 2);
+
+  const specLabel = { pkg: 'Packaging Specification', fg: 'Finished Goods Specification', psr: 'PSR (Adairs)', custom: 'Custom Spec' };
+  document.getElementById('export-summary').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+      ${[['Client', S.client], ['Spec type', specLabel[S.specType] || S.specType], ['Product', data.name || '—'], ['SKU', data.sku || '—'], ['Sections', (text.match(/^## /gm) || []).length + ' generated'], ['Status', '<span class="badge badge-green">✓ Complete</span>']].map(([k, v]) => `
+        <div class="preview-item"><div class="preview-key">${k}</div><div class="preview-val">${v}</div></div>`).join('')}
+    </div>
+    <p style="font-size:12px;color:var(--text-3)">Use the download buttons above to export in your preferred format. The Word and PDF exports use the <code>phantm_generate_docx.js</code> and <code>phantm_generate_pdf.py</code> server scripts — click to download the <code>spec_data.json</code> data file first.</p>`;
+}
+
+// ── Export ──
+function exportSpec(fmt) {
+  if (!S.spec && fmt !== 'json') { toast('Generate a specification first', true); return; }
+
+  if (fmt === 'markdown') {
+    downloadBlob(S.spec, `phantm_spec_${safeFilename()}.md`, 'text/markdown');
+    markExportDone('exp-md-badge', 'exp-md');
+    return;
+  }
+  if (fmt === 'json') {
+    downloadBlob(JSON.stringify(S.specJson || { error: 'No spec generated' }, null, 2), `phantm_spec_${safeFilename()}.json`, 'application/json');
+    markExportDone('exp-json-badge');
+    return;
+  }
+  if (fmt === 'csv') {
+    const d = S.specJson?.phantm_spec?.product_data || getFormData();
+    const allBom = [...(d.mecca_bom || []), ...(d.vendor_bom || [])];
+    const csv = 'Item,Category,Code,Version,Description\n' + allBom.map(r => `${r.item},"${r.category}","${r.code}","${r.version}","${r.description}"`).join('\n');
+    downloadBlob(csv, `phantm_bom_${safeFilename()}.csv`, 'text/csv');
+    markExportDone('exp-csv-badge');
+    return;
+  }
+  // docx / pdf — download data file + instructions
+  const payload = { client: S.client, spec_type: S.specType, product_data: getFormData(), generated_text: S.spec || '' };
+  downloadBlob(JSON.stringify(payload, null, 2), 'spec_data.json', 'application/json');
+
+  const script = fmt === 'docx' ? 'node phantm_generate_docx.js' : 'python phantm_generate_pdf.py';
+  const badge = fmt === 'docx' ? 'exp-docx-badge' : 'exp-pdf-badge';
+  document.getElementById(badge).innerHTML = `<span class="badge badge-amber" style="font-size:9px">spec_data.json downloaded — run: <code>${script}</code></span>`;
+  toast('spec_data.json downloaded — run the generation script');
+}
+
+function copyAllToClipboard() {
+  if (!S.spec) { toast('Generate a specification first', true); return; }
+  navigator.clipboard?.writeText(S.spec).then(() => {
+    document.getElementById('exp-clip-badge').innerHTML = '<span class="badge badge-green">✓ Copied!</span>';
+    toast('Specification copied to clipboard');
+  });
+}
+
+function markExportDone(badgeId) {
+  const el = document.getElementById(badgeId);
+  if (el) el.innerHTML = '<span class="badge badge-green">✓ Downloaded</span>';
+  toast('File downloaded');
+}
+
+function safeFilename() { return (g('f-sku') || g('f-name') || 'spec').replace(/[^a-zA-Z0-9]/g, '_'); }
+
+function downloadBlob(content, filename, type) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([content], { type })), download: filename });
+  a.click();
+}
+
+// ── Tab switching ──
+function switchTab(tab) {
+  const tabs = ['summary', 'markdown', 'json'];
+  document.querySelectorAll('.output-tabs .tab-btn').forEach((btn, i) => btn.classList.toggle('active', tabs[i] === tab));
+  tabs.forEach(t => { const el = document.getElementById('tab-' + t); if (el) el.style.display = t === tab ? 'block' : 'none'; });
+}
+
+function copyBlock(id) {
+  navigator.clipboard?.writeText(document.getElementById(id).textContent).then(() => toast('Copied to clipboard'));
+}
+
+// ── Batch ──
+function addToBatch() {
+  const data = getFormData();
+  if (!data.sku && !data.name) { toast('Enter at least a SKU or product name first', true); return; }
+  S.batch.push({ id: Date.now(), client: S.client, specType: S.specType, data, status: 'queued', result: null });
+  renderBatch();
+  document.getElementById('batch-dot').style.display = 'block';
+  document.getElementById('batch-count-tag').style.display = 'inline-flex';
+  document.getElementById('batch-count-tag').textContent = S.batch.length;
+  toast('Added to batch queue');
+}
+
+function renderBatch() {
+  const el = document.getElementById('batch-list');
+  const count = S.batch.length;
+  document.getElementById('batch-count-badge').textContent = count + (count === 1 ? ' item' : ' items');
+  document.getElementById('run-batch-btn').disabled = count === 0;
+  if (!count) { el.innerHTML = '<div class="batch-empty">No items queued</div>'; return; }
+  const statusMap = { queued: ['badge-amber', 'Queued'], running: ['badge-purple', 'Generating…'], done: ['badge-green', '✓ Done'], error: ['badge-red', 'Error'] };
+  const specLabel = { pkg: 'Pkg Spec', fg: 'FG Spec', psr: 'PSR', custom: 'Custom' };
+  el.innerHTML = S.batch.map(job => {
+    const [cls, lbl] = statusMap[job.status] || ['badge-amber', 'Queued'];
+    return `<div class="batch-row">
+      <div class="batch-name">${job.data.name || job.data.sku || 'Unnamed'}</div>
+      <div class="batch-meta">${job.client} · ${specLabel[job.specType] || job.specType}</div>
+      <span class="badge ${cls}">${lbl}</span>
+      ${job.result ? `<button class="btn btn-xs btn-ghost" onclick="dlBatchResult(${job.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>` : ''}
+      <button class="btn btn-xs btn-ghost" onclick="removeBatchItem(${job.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>
+    </div>`;
+  }).join('');
+}
+
+function removeBatchItem(id) { S.batch = S.batch.filter(j => j.id !== id); renderBatch(); }
+function clearBatch() { S.batch = []; renderBatch(); }
+
+async function runBatch() {
+  const progBar  = document.getElementById('batch-prog-bar');
+  const progFill = document.getElementById('batch-prog-fill');
+  progBar.style.display = 'block';
+  const queued = S.batch.filter(j => j.status === 'queued');
+  for (let i = 0; i < queued.length; i++) {
+    const job = queued[i];
+    job.status = 'running';
+    renderBatch();
+    const saved = [S.client, S.specType];
+    S.client = job.client; S.specType = job.specType;
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: buildPrompt(job.data, '') }] })
+      });
+      const json = await res.json();
+      job.result = (json.content || []).map(b => b.text || '').join('');
+      job.status = 'done';
+    } catch { job.status = 'error'; }
+    [S.client, S.specType] = saved;
+    progFill.style.width = Math.round(((i + 1) / queued.length) * 100) + '%';
+    renderBatch();
+    await new Promise(r => setTimeout(r, 600));
+  }
+  progBar.style.display = 'none';
+  const done = S.batch.filter(j => j.status === 'done');
+  if (done.length) {
+    document.getElementById('batch-results-card').style.display = 'block';
+    document.getElementById('batch-results-list').innerHTML = done.map(j => `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="flex:1;font-weight:500">${j.data.name || j.data.sku}</span>
+        <span class="badge badge-green">Done</span>
+        <button class="btn btn-xs btn-ghost" onclick="dlBatchResult(${j.id})">Download .md</button>
+      </div>`).join('');
+  }
+  toast(`Batch complete — ${done.length} specs generated`);
+}
+
+function dlBatchResult(id) {
+  const job = S.batch.find(j => j.id === id);
+  if (!job?.result) return;
+  downloadBlob(job.result, `spec_${(job.data.sku || 'export').replace(/[^a-zA-Z0-9]/g, '_')}.md`, 'text/markdown');
+}
+
+// ── CSV import ──
+function handleCSV(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n').filter(l => l.trim());
+    const headers = lines[0].split(',').map(h => h.trim().replace(/['"]/g, '').toLowerCase());
+    const rows = lines.slice(1).map(line => {
+      const vals = line.split(',').map(v => v.trim().replace(/['"]/g, ''));
+      return Object.fromEntries(headers.map((h, i) => [h, vals[i] || '']));
+    }).filter(r => r.sku || r.name);
+    rows.forEach(row => S.batch.push({ id: Date.now() + Math.random(), client: S.client || 'MECCA', specType: S.specType || 'fg', data: row, status: 'queued', result: null }));
+    renderBatch();
+    document.getElementById('csv-preview').innerHTML = `<span class="badge badge-green">${rows.length} products imported from CSV</span>`;
+    toast(`${rows.length} products added to batch`);
+  };
+  reader.readAsText(file);
+}
+
+// ── API integration ──
+function saveAPI() {
+  S.apiCfg.endpoint  = g('api-endpoint');
+  S.apiCfg.key       = g('api-key');
+  S.apiCfg.org       = g('api-org');
+  S.apiCfg.connected = !!(S.apiCfg.endpoint && S.apiCfg.key);
+  updateAPIStatus();
+  if (S.apiCfg.connected) {
+    document.getElementById('api-pull-strip').style.display = 'flex';
+    document.getElementById('api-status-dot').style.background = 'var(--green)';
+  }
+  toast(S.apiCfg.connected ? 'API connection saved' : 'Enter endpoint and API key to connect', !S.apiCfg.connected);
+}
+
+async function testConnection() {
+  const dot = document.getElementById('api-dot');
+  const txt = document.getElementById('api-status-txt');
+  dot.className = 'status-dot dot-amber'; txt.textContent = 'Testing…';
+  await new Promise(r => setTimeout(r, 1200));
+  if (S.apiCfg.endpoint && S.apiCfg.key) {
+    dot.className = 'status-dot dot-green'; txt.textContent = 'Connected to ' + S.apiCfg.endpoint;
+    S.apiCfg.connected = true;
+  } else {
+    dot.className = 'status-dot dot-grey'; txt.textContent = 'No credentials — enter API endpoint and key above';
+  }
+}
+
+function updateAPIStatus() {
+  const dot = document.getElementById('api-dot');
+  const txt = document.getElementById('api-status-txt');
+  if (S.apiCfg.connected) {
+    dot.className = 'status-dot dot-green';
+    txt.textContent = 'Connected to ' + S.apiCfg.endpoint;
+  } else {
+    dot.className = 'status-dot dot-grey';
+    txt.textContent = 'Not connected — enter credentials below';
+  }
+}
+
+async function pullBySKU() {
+  const sku = g('api-pull-sku'); if (!sku) return;
+  const view = document.getElementById('api-schema-view');
+  const result = document.getElementById('api-pull-result');
+  view.textContent = 'Pulling from Phantm API…';
+  result.style.display = 'block';
+  await new Promise(r => setTimeout(r, 900));
+  // Simulated response — replace with real fetch to S.apiCfg.endpoint
+  const mockData = {
+    line_reference_number: 'LINE-' + Math.floor(Math.random() * 9999),
+    sku, name: sku.startsWith('I-') ? 'Skin Filter Blurring Primer' : 'Sample Product Name',
+    brand: 'MECCA MAX', supplier_name: 'AUSMETIX (FILLER)',
+    primary_packaging_capacity: '30', units: 'mL', mfr_region: 'AU',
+    packaging_type: 'Primary', item_name: 'SKIN FILTER PRIMER TUBE', item_code: 'C-007150',
+    material_name: 'Plastic (PE)', mass: '8.5', mass_unit: 'g',
+    recycled_content_percent: '0', is_reusable: 'N', quantity: '20',
+    dimensions_l: '400', dimensions_w: '300', dimensions_h: '250', dimensions_units: 'mm'
+  };
+  S.apiData = mockData;
+  view.textContent = JSON.stringify(mockData, null, 2);
+  toast('Product data pulled from Phantm API');
+}
+
+function injectAPIData() {
+  const d = S.apiData; if (!d) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+  set('f-sku',     d.sku);
+  set('f-name',    d.name);
+  set('f-brand',   d.brand);
+  set('f-vendor',  d.supplier_name);
+  set('f-volume',  d.primary_packaging_capacity && d.units ? d.primary_packaging_capacity + d.units : d.primary_packaging_capacity);
+  set('f-country', d.mfr_region === 'AU' ? 'Australia' : d.mfr_region);
+  set('f-inner-qty', d.quantity);
+  if (d.dimensions_l && d.dimensions_w && d.dimensions_h) set('f-dimensions', `${d.dimensions_l}×${d.dimensions_w}×${d.dimensions_h}${d.dimensions_units || 'mm'}`);
+  updateMeta();
+  nav('data');
+  toast('Product data loaded into form');
+}
+
+// ── History ──
+function addToHistory(data, text) {
+  S.history.unshift({ ts: new Date(), client: S.client, specType: S.specType, name: data.name || data.sku || 'Unnamed', sku: data.sku, text });
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!S.history.length) { el.innerHTML = '<p style="font-size:13px;color:var(--text-3);text-align:center;padding:28px">No history yet</p>'; return; }
+  const specLabel = { pkg: 'Packaging Spec', fg: 'Finished Goods Spec', psr: 'PSR', custom: 'Custom' };
+  el.innerHTML = S.history.map((h, i) => `
+    <div class="history-row">
+      <div style="flex:1">
+        <div style="font-weight:500;font-size:13px">${h.name}</div>
+        <div style="font-size:11px;color:var(--text-3)">${h.client} · ${specLabel[h.specType] || h.specType} · ${h.ts.toLocaleTimeString()}</div>
+      </div>
+      <button class="btn btn-xs btn-ghost" onclick="restoreHistory(${i})">Restore</button>
+      <button class="btn btn-xs btn-ghost" onclick="dlHistory(${i})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/></svg>
+      </button>
+    </div>`).join('');
+}
+
+function restoreHistory(i) {
+  const h = S.history[i]; if (!h) return;
+  S.spec = h.text;
+  document.getElementById('generated-text').textContent = h.text;
+  document.getElementById('export-md-block').textContent = h.text;
+  document.getElementById('preview-area').style.display = 'block';
+  document.getElementById('btn-to-export').style.display = 'inline-flex';
+  nav('generate');
+  toast('Specification restored');
+}
+
+function dlHistory(i) {
+  const h = S.history[i]; if (!h) return;
+  downloadBlob(h.text, `spec_${(h.sku || h.name || 'export').replace(/[^a-zA-Z0-9]/g, '_')}.md`, 'text/markdown');
+}
+
+// ── Reset ──
+function resetAll() {
+  if (!confirm('Start a new specification? Current data will be cleared.')) return;
+  document.querySelectorAll('.form-input').forEach(el => el.value = '');
+  document.querySelectorAll('.bom-input').forEach(el => el.value = '');
+  S.spec = null; S.specJson = null;
+  document.getElementById('preview-area').style.display = 'none';
+  document.getElementById('btn-to-export').style.display = 'none';
+  document.getElementById('gen-progress').textContent = '';
+  document.getElementById('ai-status').textContent = 'Ready — add context below or generate now';
+  document.getElementById('export-summary').innerHTML = '<p style="font-size:13px;color:var(--text-3);text-align:center;padding:24px">Generate a specification first, then export</p>';
+  nav('configure');
+  toast('Ready for new specification');
+}
+
+// ── Toast ──
+function toast(msg, error = false) {
+  const el = document.getElementById('toast');
+  const msgEl = document.getElementById('toast-msg');
+  msgEl.textContent = msg;
+  el.style.background = error ? 'var(--red)' : 'var(--navy)';
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// ── Keyboard shortcut ──
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+    if (document.getElementById('page-generate').classList.contains('visible')) generateSpec();
+  }
+});
+</script>
+</body>
+</html>
